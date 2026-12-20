@@ -3,12 +3,13 @@ const cors = require('cors');
 const fetch = require('node-fetch');
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 const OEBB_GATE_URL = 'https://fahrplan.oebb.at/gate';
 
 app.use(cors());
 app.use(express.static('.'));
+app.get('/favicon.ico', (req, res) => res.status(204).end());
 
 const STATIONS = {
     'Wien Hbf': '8103000',
@@ -16,13 +17,29 @@ const STATIONS = {
     'Salzburg Hbf': '8100002',
     'Innsbruck Hbf': '8100108',
     'Graz Hbf': '8100173',
-    'Linz Hbf': '8100013',
-    'Břeclav': '5457076'
+    'Linz Hbf': '8100013'
 };
 
-// Jednoduchá cache pro nástupiště z JourneyDetail (klíč: jid, hodnota: { platform, expires })
 const platformCache = new Map();
-let loggedDebugOnce = false;
+
+function getViennaDateTime() {
+    const parts = new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'Europe/Vienna',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+    }).formatToParts(new Date());
+
+    const getPart = (t) => parts.find(p => p.type === t)?.value || '00';
+    return {
+        dateStr: `${getPart('year')}${getPart('month')}${getPart('day')}`,
+        timeStr: `${getPart('hour')}${getPart('minute')}${getPart('second')}`
+    };
+}
 
 function readPlatformValue(val) {
     if (!val) return '';
@@ -50,7 +67,7 @@ function extractPlatform(stop, type, j, common = {}) {
             'dPlatf', 'dPltf', 'dPlatform', 'platform', 'track'
         ]
         : [
-            'dPltfR', 'dPltfS', 'dPlatfR', 'dPltfS', 'dPlatfExt', 'dPltfExt',
+            'dPltfR', 'dPltfS', 'dPlatfR', 'dPlatfS', 'dPlatfExt', 'dPltfExt',
             'dPlatf', 'dPltf', 'dPlatform', 'dPlatformR', 'dPlatformS',
             'aPltfR', 'aPltfS', 'aPlatfR', 'aPlatfS', 'aPlatfExt', 'aPltfExt',
             'aPlatf', 'aPltf', 'aPlatform', 'platform', 'track'
@@ -70,7 +87,6 @@ function extractPlatform(stop, type, j, common = {}) {
         }
     }
 
-    // Zkusit případné pole nástupišť v common (pokud existuje)
     const commonArrays = [common.tcocL, common.himL, common.remL].filter(Array.isArray);
     for (const arr of commonArrays) {
         const sample = arr[0];
@@ -139,14 +155,8 @@ async function fetchPlatformFromJourneyDetail(jid, evaId, type) {
     }
 
     try {
-        const res = await callHafas({
-            meth: "JourneyDetails",
-            req: { jid }
-        });
-
-        const stopL = res?.data?.svcResL?.[0]?.res?.common?.locL
-            ? null
-            : res?.data?.svcResL?.[0]?.res?.jny?.stopL;
+        const res = await callHafas({ meth: "JourneyDetails", req: { jid } });
+        const stopL = res?.data?.svcResL?.[0]?.res?.jny?.stopL;
 
         let platform = '-';
         if (Array.isArray(stopL)) {
@@ -173,25 +183,12 @@ app.get('/api/stationboard', async (req, res) => {
     const evaId = STATIONS[stationName] || req.query.evaId || '8103000';
 
     try {
-        const parts = new Intl.DateTimeFormat('sv-SE', {
-            timeZone: 'Europe/Vienna',
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hour12: false
-        }).formatToParts(new Date());
-
-        const getPart = (t) => parts.find(p => p.type === t)?.value || '00';
-        const dateStr = `${getPart('year')}${getPart('month')}${getPart('day')}`;
-        const timeStr = `${getPart('hour')}${getPart('minute')}${getPart('second')}`;
+        const { dateStr, timeStr } = getViennaDateTime();
 
         const { data } = await callHafas({
             meth: "StationBoard",
             req: {
-                type: type,
+                type,
                 stbLoc: { extId: evaId },
                 date: dateStr,
                 time: timeStr,
@@ -199,7 +196,7 @@ app.get('/api/stationboard', async (req, res) => {
                 jnyFltrL: [{ type: "PROD", mode: "INC", value: 1023 }]
             }
         });
-    
+
         const svcRes = data?.svcResL?.[0];
         const jnyL = svcRes?.res?.jnyL;
         if (!Array.isArray(jnyL) || jnyL.length === 0) {
@@ -245,81 +242,149 @@ app.get('/api/stationboard', async (req, res) => {
                     delay: delay > 0 ? delay : 0,
                     platform: extractPlatform(stop, type, j, common),
                     evaId,
-                    date: j.date,
-                    _stop: stop
+                    date: j.date
                 };
             })
             .filter(Boolean)
             .slice(0, 20);
 
-        // Pokud nástupiště chybí, zkusíme dohledat přes JourneyDetails u prvních 8 vlaků
-        const missingCount = trains.filter(t => t.platform === '-').length;
-        if (missingCount > 0) {
-            const toLookup = trains.filter(t => t.platform === '-').slice(0, 8);
-            await Promise.all(
-                toLookup.map(async (t) => {
-                    const p = await fetchPlatformFromJourneyDetail(t.id, evaId, type);
-                    if (p !== '-') t.platform = p;
-                })
-            );
+        const missing = trains.filter(t => t.platform === '-').slice(0, 8);
+        if (missing.length > 0) {
+            await Promise.all(missing.map(async (t) => {
+                const p = await fetchPlatformFromJourneyDetail(t.id, evaId, type);
+                if (p !== '-') t.platform = p;
+            }));
         }
 
-        if (!loggedDebugOnce && trains.length > 0 && trains.every(t => t.platform === '-')) {
-            loggedDebugOnce = true;
-            console.log('DEBUG stbStop[0]:', JSON.stringify(trains[0]._stop));
-            console.log('DEBUG common keys:', Object.keys(common));
-        }
-
-        const cleanTrains = trains.map(({ _stop, ...rest }) => rest);
-        res.json({ station: stationName, evaId, trains: cleanTrains });
+        res.json({ station: stationName, evaId, trains });
     } catch (err) {
         console.error('Chyba při stahování tabule:', err);
         res.status(500).json({ error: 'Nepodařilo se načíst data z ÖBB.' });
     }
 });
 
+function buildFallbackFormation(trainName = '') {
+    const upper = String(trainName).toUpperCase();
+
+    if (upper.includes('RJ') || upper.includes('RJX')) {
+        return [
+            { number: '1116', type: 'LOCO', sector: 'A', firstClass: false, secondClass: false, isLoco: true },
+            { number: '27', type: '1', sector: 'B', firstClass: true, secondClass: false },
+            { number: '26', type: 'WR', sector: 'C', firstClass: true, secondClass: true, dining: true },
+            { number: '25', type: '2', sector: 'D', firstClass: false, secondClass: true, quiet: true },
+            { number: '24', type: '2', sector: 'E', firstClass: false, secondClass: true, bike: true },
+            { number: '23', type: '2', sector: 'F', firstClass: false, secondClass: true, wheelchair: true }
+        ];
+    }
+
+    if (upper.includes('IC') || upper.includes('EC') || upper.includes('ICE')) {
+        return [
+            { number: 'LOCO', type: 'LOCO', sector: 'A', firstClass: false, secondClass: false, isLoco: true },
+            { number: '1', type: '1', sector: 'B', firstClass: true, secondClass: false },
+            { number: '2', type: 'WR', sector: 'C', firstClass: true, secondClass: true, dining: true },
+            { number: '3', type: '2', sector: 'D', firstClass: false, secondClass: true },
+            { number: '4', type: '2', sector: 'E', firstClass: false, secondClass: true, bike: true }
+        ];
+    }
+
+    return [
+        { number: 'S/R', type: '2', sector: 'A', firstClass: false, secondClass: true, bike: true },
+        { number: '2', type: '2', sector: 'B', firstClass: false, secondClass: true, wheelchair: true },
+        { number: '3', type: '2', sector: 'C', firstClass: false, secondClass: true }
+    ];
+}
+
+function normalizeWagons(rawWagons = []) {
+    return rawWagons.map((w, idx) => {
+        const kind = String(w.kind || w.type || w.category || '2').toUpperCase();
+        const isLoco = kind.includes('LOCO') || kind.includes('TFZ') || Boolean(w.isLoco);
+        const dining = Boolean(w.dining || w.restaurant || kind.includes('WR') || kind.includes('AR'));
+        const firstClass = Boolean(w.firstClass || kind === '1' || kind.includes('A'));
+        const secondClass = w.secondClass !== undefined ? Boolean(w.secondClass) : (!isLoco && !dining);
+
+        return {
+            number: String(w.ord || w.number || w.wagonNumber || idx + 1),
+            type: isLoco ? 'LOCO' : (dining ? 'WR' : (firstClass && !secondClass ? '1' : '2')),
+            sector: String(w.sector || w.platformSector || ''),
+            firstClass,
+            secondClass,
+            dining,
+            bike: Boolean(w.bike || w.bicycle),
+            wheelchair: Boolean(w.wheelchair || w.prm),
+            quiet: Boolean(w.quiet || w.silent),
+            isLoco
+        };
+    });
+}
+
 app.get('/api/formation', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
     const { trainName, evaId, date } = req.query;
 
     try {
         const trainNumberMatch = (trainName || '').match(/\d+/);
         const trainNum = trainNumberMatch ? trainNumberMatch[0] : '';
         let wagons = [];
+        let source = 'none';
 
-        if (trainNum && evaId) {
-            const liveUrl = `https://live.oebb.at/backend/info?trainNr=${trainNum}&station=${evaId}&date=${date || ''}`;
-            const liveRes = await fetch(liveUrl, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-            if (liveRes.ok) {
+        const candidateUrls = [
+            trainNum && evaId
+                ? `https://live.oebb.at/backend/info?trainNr=${trainNum}&station=${evaId}&date=${encodeURIComponent(date || '')}`
+                : null,
+            trainNum
+                ? `https://live.oebb.at/backend/info?trainNr=${trainNum}`
+                : null
+        ].filter(Boolean);
+
+        for (const url of candidateUrls) {
+            try {
+                const liveRes = await fetch(url, {
+                    headers: { 'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json' }
+                });
+                if (!liveRes.ok) continue;
+
                 const liveData = await liveRes.json();
-                if (liveData?.formation?.wagons) {
-                    wagons = liveData.formation.wagons.map(w => ({
-                        number: w.ord || w.number || '',
-                        type: w.kind || '2',
-                        sector: w.sector || '',
-                        firstClass: Boolean(w.firstClass),
-                        secondClass: w.secondClass !== false,
-                        dining: Boolean(w.dining),
-                        bike: Boolean(w.bike),
-                        wheelchair: Boolean(w.wheelchair),
-                        quiet: Boolean(w.quiet),
-                        isLoco: w.kind === 'LOCO' || w.kind === 'TFZ'
-                    }));
+                const rawList =
+                    liveData?.formation?.wagons ||
+                    liveData?.wagons ||
+                    liveData?.train?.wagons ||
+                    [];
+
+                if (Array.isArray(rawList) && rawList.length > 0) {
+                    wagons = normalizeWagons(rawList);
+                    source = 'oebb-live';
+                    break;
                 }
+            } catch {
+                // Zkus další URL
             }
+        }
+
+        const isFallback = wagons.length === 0;
+        if (isFallback) {
+            wagons = buildFallbackFormation(trainName);
+            source = 'schematic-fallback';
         }
 
         res.json({
             trainName,
-            hasLiveFormation: wagons.length > 0,
-            wagons,
-            vagonWebUrl: trainNum ? `https://www.vagonweb.cz/razeni/vlak.php?zeme=OEBB&cislo=${trainNum}&rok=2026` : null
+            hasLiveFormation: !isFallback,
+            isFallback,
+            source,
+            wagons
         });
     } catch (err) {
         console.error('Chyba při stahování řazení:', err);
-        res.status(500).json({ error: 'Chyba při načítání řazení.' });
+        res.json({
+            trainName,
+            hasLiveFormation: false,
+            isFallback: true,
+            source: 'schematic-fallback',
+            wagons: buildFallbackFormation(trainName)
+        });
     }
 });
 
 app.listen(PORT, () => {
-    console.log(`✅ ÖBB Proxy server běží na http://localhost:${PORT}`);
+    console.log(`✅ ÖBB Proxy server běží na portu ${PORT}`);
 });
