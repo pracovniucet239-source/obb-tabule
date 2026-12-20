@@ -294,6 +294,46 @@ function buildFallbackFormation(trainName = '') {
     ];
 }
 
+function findWagonsRecursive(node, depth = 0) {
+    if (!node || depth > 5) return [];
+
+    if (Array.isArray(node)) {
+        const looksLikeWagons = node.length > 0 && node.some(item =>
+            item && typeof item === 'object' && (
+                'wagonNumber' in item ||
+                'ord' in item ||
+                'kind' in item ||
+                'sector' in item ||
+                'platformSector' in item ||
+                'isLoco' in item
+            )
+        );
+        if (looksLikeWagons) return node;
+
+        for (const item of node) {
+            const found = findWagonsRecursive(item, depth + 1);
+            if (found.length > 0) return found;
+        }
+        return [];
+    }
+
+    if (typeof node === 'object') {
+        const priorityKeys = ['formation', 'wagons', 'portions', 'trainSets', 'vehicles', 'train', 'data'];
+        for (const key of priorityKeys) {
+            if (key in node) {
+                const found = findWagonsRecursive(node[key], depth + 1);
+                if (found.length > 0) return found;
+            }
+        }
+        for (const val of Object.values(node)) {
+            const found = findWagonsRecursive(val, depth + 1);
+            if (found.length > 0) return found;
+        }
+    }
+
+    return [];
+}
+
 function normalizeWagons(rawWagons = []) {
     return rawWagons.map((w, idx) => {
         const kind = String(w.kind || w.type || w.category || '2').toUpperCase();
@@ -317,72 +357,91 @@ function normalizeWagons(rawWagons = []) {
     });
 }
 
+async function fetchJsonWithTimeout(url, timeoutMs = 4500) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+        const resp = await fetch(url, {
+            signal: controller.signal,
+            headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+                'Accept': 'application/json, text/plain, */*',
+                'Referer': 'https://live.oebb.at/'
+            }
+        });
+        const text = await resp.text();
+        let json = null;
+        try {
+            json = JSON.parse(text);
+        } catch {
+            json = null;
+        }
+        return { ok: resp.ok, status: resp.status, json };
+    } catch (err) {
+        return { ok: false, status: 0, error: err?.name === 'AbortError' ? 'timeout' : 'fetch_error', json: null };
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 app.get('/api/formation', async (req, res) => {
     res.set('Cache-Control', 'no-store');
     const { trainName, evaId, date } = req.query;
 
-    try {
-        const trainNumberMatch = (trainName || '').match(/\d+/);
-        const trainNum = trainNumberMatch ? trainNumberMatch[0] : '';
-        let wagons = [];
-        let source = 'none';
+    const trainNumberMatch = (trainName || '').match(/\d+/);
+    const trainNum = trainNumberMatch ? trainNumberMatch[0] : '';
 
-        const candidateUrls = [
-            trainNum && evaId
-                ? `https://live.oebb.at/backend/info?trainNr=${trainNum}&station=${evaId}&date=${encodeURIComponent(date || '')}`
-                : null,
-            trainNum
-                ? `https://live.oebb.at/backend/info?trainNr=${trainNum}`
-                : null
-        ].filter(Boolean);
+    const candidateUrls = [
+        trainNum && evaId
+            ? `https://live.oebb.at/backend/info?trainNr=${trainNum}&station=${encodeURIComponent(evaId)}&date=${encodeURIComponent(date || '')}`
+            : null,
+        trainNum && evaId
+            ? `https://live.oebb.at/backend/info?trainNr=${trainNum}&evaId=${encodeURIComponent(evaId)}`
+            : null,
+        trainNum
+            ? `https://live.oebb.at/backend/info?trainNr=${trainNum}`
+            : null
+    ].filter(Boolean);
 
-        for (const url of candidateUrls) {
-            try {
-                const liveRes = await fetch(url, {
-                    headers: { 'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json' }
-                });
-                if (!liveRes.ok) continue;
+    let wagons = [];
+    let source = 'schematic-fallback';
+    let diagnostic = 'no_train_number';
 
-                const liveData = await liveRes.json();
-                const rawList =
-                    liveData?.formation?.wagons ||
-                    liveData?.wagons ||
-                    liveData?.train?.wagons ||
-                    [];
-
-                if (Array.isArray(rawList) && rawList.length > 0) {
-                    wagons = normalizeWagons(rawList);
-                    source = 'oebb-live';
-                    break;
-                }
-            } catch {
-                // Zkus další URL
-            }
+    for (const url of candidateUrls) {
+        const attempt = await fetchJsonWithTimeout(url);
+        if (!attempt.ok || !attempt.json) {
+            diagnostic = attempt.error || `http_${attempt.status}`;
+            console.log(`[formation] ${trainName} -> ${url} selhalo (${diagnostic})`);
+            continue;
         }
 
-        const isFallback = wagons.length === 0;
-        if (isFallback) {
-            wagons = buildFallbackFormation(trainName);
-            source = 'schematic-fallback';
+        const rawWagons = findWagonsRecursive(attempt.json);
+        if (Array.isArray(rawWagons) && rawWagons.length > 0) {
+            wagons = normalizeWagons(rawWagons);
+            source = 'oebb-live';
+            diagnostic = 'ok';
+            break;
         }
 
-        res.json({
-            trainName,
-            hasLiveFormation: !isFallback,
-            isFallback,
-            source,
-            wagons
-        });
-    } catch (err) {
-        console.error('Chyba při stahování řazení:', err);
-        res.json({
-            trainName,
-            hasLiveFormation: false,
-            isFallback: true,
-            source: 'schematic-fallback',
-            wagons: buildFallbackFormation(trainName)
-        });
+        diagnostic = 'no_wagons_in_payload';
+        console.log(`[formation] ${trainName} -> ${url} vrátil 200, ale bez vozů`);
     }
+
+    const isFallback = wagons.length === 0;
+    if (isFallback) {
+        wagons = buildFallbackFormation(trainName);
+        source = 'schematic-fallback';
+    }
+
+    res.json({
+        trainName,
+        hasLiveFormation: !isFallback,
+        isFallback,
+        source,
+        diagnostic,
+        wagons
+    });
 });
 
 app.listen(PORT, () => {
