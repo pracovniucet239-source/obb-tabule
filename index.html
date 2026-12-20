@@ -4,137 +4,265 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>tabuleobb.ladik.eu</title>
-    <style>
-        :root {
-            --oebb-red: #e2002a;
-            --oebb-dark: #12161f;
-            --panel-bg: #1c2230;
-            --text-main: #f3f4f6;
-            --text-muted: #9ca3af;
-            --first-class: #f59e0b;
-            --bistro: #dc2626;
-        }
-        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-        body {
-            background: var(--oebb-dark);
-            color: var(--text-main);
-            margin: 0;
-            padding: 20px;
-        }
-        .header {
-            background: var(--oebb-red);
-            padding: 16px 24px;
-            border-radius: 10px;
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 20px;
-        }
-        .header h1 { margin: 0; font-size: 1.4rem; letter-spacing: 0.5px; }
-        .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-        select, button {
-            padding: 8px 14px;
-            border-radius: 6px;
-            border: none;
-            font-size: 0.95rem;
-            cursor: pointer;
-        }
-        select { background: white; color: #111; font-weight: 600; }
-        button { background: #1f2937; color: white; font-weight: 600; }
-        button.active { background: #111827; outline: 2px solid white; }
-        .refresh-status {
-            font-size: 0.85rem;
-            background: rgba(0, 0, 0, 0.25);
-            padding: 6px 10px;
-            border-radius: 6px;
-            color: #fff;
-            white-space: nowrap;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            background: var(--panel-bg);
-            border-radius: 10px;
-            overflow: hidden;
-        }
-        th, td {
-            padding: 12px 16px;
-            text-align: left;
-            border-bottom: 1px solid #2d3748;
-        }
-        th { background: #161b26; color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; }
-        tr.train-row { cursor: pointer; transition: background 0.15s; }
-        tr.train-row:hover { background: #262f42; }
-        .delay-badge {
-            background: #dc2626;
-            color: white;
-            padding: 2px 6px;
-            border-radius: 4px;
-            font-size: 0.8rem;
-            font-weight: bold;
-            margin-left: 6px;
-        }
-        .platform-box {
-            background: #f3f4f6;
-            color: #111;
-            padding: 4px 10px;
-            border-radius: 4px;
-            font-weight: bold;
-            display: inline-block;
-            min-width: 32px;
-            text-align: center;
-        }
-        .formation-panel {
-            background: #141923;
-            padding: 20px;
-            border-left: 4px solid var(--oebb-red);
-        }
-        .track-wrapper { overflow-x: auto; padding: 16px 0 8px 0; }
-        .train-composition {
-            display: flex;
-            align-items: flex-end;
-            gap: 6px;
-            min-width: max-content;
-            padding-bottom: 10px;
-            border-bottom: 4px solid #6b7280;
-        }
-        .wagon-card { display: flex; flex-direction: column; align-items: center; }
-        .sector-tag { font-size: 0.75rem; font-weight: bold; color: #fbbf24; margin-bottom: 4px; }
-        .wagon-body {
-            width: 82px;
-            height: 44px;
-            background: #374151;
-            border-radius: 6px 6px 2px 2px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            border-top: 5px solid #9ca3af;
-            font-weight: bold;
-            font-size: 0.9rem;
-        }
-        .wagon-body.first { border-top-color: var(--first-class); background: #4b3818; }
-        .wagon-body.dining { border-top-color: var(--bistro); background: #4a1d1d; }
-        .wagon-body.loco {
-            width: 68px;
-            background: var(--oebb-red);
-            border-top-color: #fff;
-            border-radius: 18px 6px 2px 2px;
-        }
-        .wagon-icons { font-size: 0.72rem; margin-top: 2px; opacity: 0.9; }
-        .wheels { display: flex; justify-content: space-around; width: 80%; margin-top: 2px; }
-        .wheel { width: 8px; height: 8px; background: #9ca3af; border-radius: 50%; }
-        .vagonweb-link {
-            color: #60a5fa;
-            text-decoration: none;
-            font-size: 0.9rem;
-            display: inline-block;
-            margin-top: 10px;
-        }
-        .vagonweb-link:hover { text-decoration: underline; }
-    </style>
+  <style>
+:root {
+    --board-bg: #0a269e;
+    --board-header: #051666;
+    --board-row-alt: #0d2fb8;
+    --board-border: rgba(255, 255, 255, 0.16);
+    --board-text: #ffffff;
+    --board-accent: #ffe600;
+    --board-late: #ff9d3b;
+    --board-cancel: #ff5c5c;
+    --bar-bg: #c8102e;
+}
+
+body.mode-arr {
+    --board-bg: #12662f;
+    --board-header: #09441e;
+    --board-row-alt: #187a39;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background: #0b1020;
+    color: #f8fafc;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 18px;
+    background: var(--bar-bg);
+    color: #ffffff;
+}
+
+.topbar-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.controls select,
+.controls button {
+    padding: 7px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(15, 23, 42, 0.85);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.controls button.active {
+    background: #ffffff;
+    color: #0f172a;
+    border-color: #ffffff;
+}
+
+.refresh-badge {
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.28);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.board-wrap {
+    margin: 16px auto;
+    max-width: 1160px;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32);
+    background: var(--board-bg);
+    color: var(--board-text);
+}
+
+.board-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: var(--board-header);
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 0.02em;
+}
+
+.board-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.board-table th {
+    background: var(--board-header);
+    padding: 8px 12px;
+    text-align: left;
+    font-size: 13px;
+    border-bottom: 1px solid var(--board-border);
+}
+
+.board-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--board-border);
+    font-size: 15px;
+    vertical-align: middle;
+}
+
+.board-table tbody tr.train-row {
+    cursor: pointer;
+    transition: filter 0.15s ease;
+}
+
+.board-table tbody tr.train-row:nth-of-type(even) {
+    background: var(--board-row-alt);
+}
+
+.board-table tbody tr.train-row:hover {
+    filter: brightness(1.12);
+}
+
+.col-platform {
+    text-align: right !important;
+    font-weight: 700;
+    color: var(--board-accent);
+    white-space: nowrap;
+}
+
+.actual-late {
+    color: var(--board-late);
+    font-weight: 700;
+}
+
+.actual-cancel {
+    color: var(--board-cancel);
+    font-weight: 700;
+}
+
+.status-cell {
+    text-align: center !important;
+    padding: 18px 12px !important;
+    color: #e2e8f0;
+}
+
+.formation-box {
+    padding: 12px 16px;
+    background: #0f172a;
+    border-top: 1px solid #1e293b;
+}
+
+.formation-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    color: #cbd5e1;
+}
+
+.formation-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #1e293b;
+    color: #e2e8f0;
+}
+
+.formation-badge.is-live {
+    background: #14532d;
+    color: #bbf7d0;
+}
+
+.formation-strip {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+}
+
+.wagon-card {
+    min-width: 96px;
+    flex: 0 0 auto;
+    border-radius: 8px;
+    padding: 8px 10px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.wagon-card.is-loco {
+    background: #7f1d1d;
+    border-color: #ef4444;
+}
+
+.wagon-card.is-first {
+    border-color: #f59e0b;
+}
+
+.wagon-card.is-dining {
+    background: #312e81;
+    border-color: #818cf8;
+}
+
+.wagon-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: #cbd5e1;
+}
+
+.wagon-sector {
+    background: rgba(255, 255, 255, 0.14);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-weight: 700;
+}
+
+.wagon-num {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.wagon-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 2px;
+}
+
+.wagon-tag {
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(15, 23, 42, 0.65);
+    color: #e2e8f0;
+}
+</style>
 </head>
 <body>
 
