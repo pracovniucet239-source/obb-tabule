@@ -394,18 +394,22 @@
             return tags;
         }
 
-        function buildVagonWebUrls(trainName = '') {
+       function buildVagonWebUrls(trainName = '') {
             const clean = String(trainName).trim();
-            const match = clean.match(/^([A-Za-zÄÖÜäöüß]+)\s*(\d+)/);
             const rok = '2027';
 
-            const searchUrl = `https://www.vagonweb.cz/razeni/?hledani=${encodeURIComponent(clean)}&rok=${rok}`;
+            // Pokud je v názvu "(Zug-Nr. 25030)", vytáhne číslo vlaku a očistí název
+            const zugMatch = clean.match(/\(Zug-Nr\.\s*(\d+)\)/i);
+            const cleanQuery = clean.replace(/\(Zug-Nr\.\s*\d+\)/i, '').trim() || clean;
+            const searchUrl = `https://www.vagonweb.cz/razeni/?hledani=${encodeURIComponent(zugMatch ? zugMatch[1] : cleanQuery)}&rok=${rok}`;
+
+            const match = cleanQuery.match(/^(RJX|RJ|ICE|EC|IC|EN|D|REX|CJX)\s*(\d+)/i);
             if (!match) {
                 return { directUrl: null, searchUrl };
             }
 
             const cat = match[1].toUpperCase();
-            const num = match[2];
+            const num = zugMatch ? zugMatch[1] : match[2];
             const directUrl = `https://www.vagonweb.cz/razeni/vlak.php?zeme=%C3%96BB&kategorie=${encodeURIComponent(cat)}&cislo=${encodeURIComponent(num)}&rok=${rok}`;
             return { directUrl, searchUrl };
         }
