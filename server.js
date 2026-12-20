@@ -164,15 +164,29 @@ async function fetchPlatformFromJourneyDetail(jid, evaId, type) {
 }
 
 app.get('/api/stationboard', async (req, res) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
+
     const stationName = req.query.station || 'Wien Hbf';
     const type = req.query.type === 'arr' ? 'ARR' : 'DEP';
     const evaId = STATIONS[stationName] || req.query.evaId || '8103000';
 
     try {
-        const now = new Date();
-        const pad = (n) => String(n).padStart(2, '0');
-        const dateStr = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
-        const timeStr = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+        const parts = new Intl.DateTimeFormat('sv-SE', {
+            timeZone: 'Europe/Vienna',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false
+        }).formatToParts(new Date());
+
+        const getPart = (t) => parts.find(p => p.type === t)?.value || '00';
+        const dateStr = `${getPart('year')}${getPart('month')}${getPart('day')}`;
+        const timeStr = `${getPart('hour')}${getPart('minute')}${getPart('second')}`;
 
         const { data } = await callHafas({
             meth: "StationBoard",
@@ -185,7 +199,7 @@ app.get('/api/stationboard', async (req, res) => {
                 jnyFltrL: [{ type: "PROD", mode: "INC", value: 1023 }]
             }
         });
-
+    
         const svcRes = data?.svcResL?.[0];
         const jnyL = svcRes?.res?.jnyL;
         if (!Array.isArray(jnyL) || jnyL.length === 0) {
