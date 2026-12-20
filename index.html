@@ -377,12 +377,39 @@
             return tags;
         }
 
+        function buildVagonWebUrls(trainName = '') {
+            const clean = String(trainName).trim();
+            const match = clean.match(/^([A-Za-zÄÖÜäöüß]+)\s*(\d+)/);
+            const rok = '2027';
+
+            const searchUrl = `https://www.vagonweb.cz/razeni/?hledani=${encodeURIComponent(clean)}&rok=${rok}`;
+            if (!match) {
+                return { directUrl: null, searchUrl };
+            }
+
+            const cat = match[1].toUpperCase();
+            const num = match[2];
+            const directUrl = `https://www.vagonweb.cz/razeni/vlak.php?zeme=%C3%96BB&kategorie=${encodeURIComponent(cat)}&cislo=${encodeURIComponent(num)}&rok=${rok}`;
+            return { directUrl, searchUrl };
+        }
+
         function renderFormationHtml(data) {
             const wagons = Array.isArray(data?.wagons) ? data.wagons : [];
             const isLive = Boolean(data?.hasLiveFormation && !data?.isFallback);
+            const diag = data?.diagnostic && data.diagnostic !== 'ok' ? ` (${data.diagnostic})` : '';
             const statusText = isLive
                 ? 'Živé řazení ÖBB'
-                : 'Orientační schéma (živé řazení není k dispozici)';
+                : `Orientační schéma${diag}`;
+
+            const trainName = data?.trainName || '';
+            const { directUrl, searchUrl } = buildVagonWebUrls(trainName);
+
+            const vagonLinksHtml = trainName
+                ? `<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:14px;font-size:13px;">
+                       ${directUrl ? `<a href="${directUrl}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;text-decoration:underline;font-weight:600;">Otevřít řazení 2027 na vagonWEB (ÖBB) ↗</a>` : ''}
+                       <a href="${searchUrl}" target="_blank" rel="noopener noreferrer" style="color:#cbd5e1;text-decoration:underline;">Hledat ${escapeHtml(trainName)} na vagonWEB (2027) ↗</a>
+                   </div>`
+                : '';
 
             const cardsHtml = wagons.map(w => {
                 const classes = ['wagon-card'];
@@ -410,12 +437,13 @@
             return `
                 <div class="formation-box">
                     <div class="formation-meta">
-                        <strong>Řazení: ${escapeHtml(data?.trainName || '')}</strong>
+                        <strong>Řazení: ${escapeHtml(trainName)}</strong>
                         <span class="formation-badge ${isLive ? 'is-live' : ''}">${escapeHtml(statusText)}</span>
                     </div>
                     <div class="formation-strip">
                         ${cardsHtml || '<span>Pro tento spoj není řazení dostupné.</span>'}
                     </div>
+                    ${vagonLinksHtml}
                 </div>
             `;
         }
@@ -509,38 +537,4 @@
                 } else {
                     updateCountdownBadge();
                 }
-            }, 1000);
-        }
-
-        document.getElementById('btnDep')?.addEventListener('click', () => {
-            applyBoardMode('dep');
-            loadBoard();
-        });
-
-        document.getElementById('btnArr')?.addEventListener('click', () => {
-            applyBoardMode('arr');
-            loadBoard();
-        });
-
-        document.getElementById('btnRefresh')?.addEventListener('click', () => {
-            loadBoard();
-        });
-
-        document.getElementById('btnAuto')?.addEventListener('click', (e) => {
-            autoRefresh = !autoRefresh;
-            e.currentTarget.textContent = autoRefresh ? 'Auto: ZAP' : 'Auto: VYP';
-            e.currentTarget.classList.toggle('active', autoRefresh);
-            updateCountdownBadge();
-        });
-
-        document.getElementById('stationSelect')?.addEventListener('change', () => {
-            loadBoard();
-        });
-
-        updateLiveClock();
-        setInterval(updateLiveClock, 1000);
-        startCountdown();
-        loadBoard();
-    </script>
-</body>
-</html>
+            }, 1000
