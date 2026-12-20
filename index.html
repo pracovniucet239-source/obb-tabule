@@ -282,34 +282,9 @@
             background: rgba(15, 23, 42, 0.65);
             color: #e2e8f0;
         }
-
-        /* Vánoční atmosféra (aktivní automaticky) */
-        body.xmas .topbar {
-            background: linear-gradient(90deg, #7f1d1d 0%, #991b1b 55%, #78350f 100%);
-            border-bottom: 2px solid #facc15;
-        }
-
-        body.xmas .board-wrap {
-            border: 2px solid rgba(250, 204, 21, 0.55);
-            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
-        }
-
-        body.xmas .board-station::before {
-            content: "❄ ";
-            color: #fde68a;
-        }
-
-        body.xmas .board-station::after {
-            content: " ❄";
-            color: #fde68a;
-        }
-
-        body.xmas .formation-box {
-            border-top: 2px solid rgba(250, 204, 21, 0.45);
-        }
     </style>
 </head>
-<body class="mode-dep xmas">
+<body class="mode-dep">
     <header class="topbar">
         <h1 class="topbar-title">ÖBB Živá tabule &amp; Řazení</h1>
         <div class="controls">
@@ -405,47 +380,14 @@
         function updateCountdownBadge() {
             const badge = document.getElementById('countdownBadge');
             if (!badge) return;
-            badge.textContent = autoRefresh ? `Obnovení za ${secondsLeft} s` : 'Auto: VYP';
-        }
-
-        function getWagonTags(w) {
-            const tags = [];
-            if (w.isLoco) tags.push('Loko');
-            if (w.dining) tags.push('Jídelna');
-            if (w.firstClass && w.secondClass) tags.push('1./2. tř.');
-            else if (w.firstClass) tags.push('1. tř.');
-            else if (w.secondClass && !w.isLoco) tags.push('2. tř.');
-            if (w.quiet) tags.push('Tichý');
-            if (w.bike) tags.push('Kola');
-            if (w.wheelchair) tags.push('ZTP');
-            return tags;
-        }
-
-        function buildVagonWebUrls(trainName = '') {
-            const clean = String(trainName).trim();
-            const rok = '2027';
-
-            const zugMatch = clean.match(/\(Zug-Nr\.\s*(\d+)\)/i);
-            const cleanQuery = clean.replace(/\(Zug-Nr\.\s*\d+\)/i, '').trim() || clean;
-
-            const match = cleanQuery.match(/^(RJX|RJ|ICE|EC|IC|EN|D|REX|CJX)\s*(\d+)/i);
-            if (!match) {
-                return { directUrl: null };
-            }
-
-            const cat = match[1].toUpperCase();
-            const num = zugMatch ? zugMatch[1] : match[2];
-            const directUrl = `https://www.vagonweb.cz/razeni/vlak.php?zeme=%C3%96BB&kategorie=${encodeURIComponent(cat)}&cislo=${encodeURIComponent(num)}&rok=${rok}`;
+            badge.textContent = autoRefresh ? `Obnovení za ${secondsLeft} s` : 'Auto: VYP'; }  function getWagonTags(w) { const tags = []; if (w.isLoco) tags.push('Loko'); if (w.dining) tags.push('Jídelna'); if (w.firstClass && w.secondClass) tags.push('1./2. tř.'); else if (w.firstClass) tags.push('1. tř.'); else if (w.secondClass && !w.isLoco) tags.push('2. tř.'); if (w.quiet) tags.push('Tichý'); if (w.bike) tags.push('Kola'); if (w.wheelchair) tags.push('ZTP'); return tags; }  function buildVagonWebUrls(trainName = '') { const clean = String(trainName).trim(); const rok = '2027';  const zugMatch = clean.match(/\(Zug-Nr\.\s*(\d+)\)/i); const cleanQuery = clean.replace(/\(Zug-Nr\.\s*\d+\)/i, '').trim() \vert{}\vert{} clean;  const match = cleanQuery.match(/^(RJX\vert{}RJ\vert{}ICE\vert{}EC\vert{}IC\vert{}EN\vert{}D\vert{}REX\vert{}CJX)\s*(\d+)/i); if (!match) { return { directUrl: null }; }  const cat = match[1].toUpperCase(); const num = zugMatch ? zugMatch[1] : match[2]; const directUrl = `https://www.vagonweb.cz/razeni/vlak.php?zeme=\%C3\%96BB&kategorie=${encodeURIComponent(cat)}&cislo=${encodeURIComponent(num)}&rok=${rok}`;
             return { directUrl };
         }
 
         function renderFormationHtml(data) {
             const wagons = Array.isArray(data?.wagons) ? data.wagons : [];
             const isLive = Boolean(data?.hasLiveFormation && !data?.isFallback);
-            const diag = data?.diagnostic && data.diagnostic !== 'ok' ? ` (${data.diagnostic})` : '';
-            const statusText = isLive
-                ? 'Živé řazení ÖBB'
-                : `Orientační schéma${diag}`;
+            const diag = data?.diagnostic && data.diagnostic !== 'ok' ? ` (${data.diagnostic})` : ''; const statusText = isLive ? 'Živé řazení ÖBB' : `Orientační schéma${diag}`;
 
             const trainName = data?.trainName || '';
             const { directUrl } = buildVagonWebUrls(trainName);
@@ -467,141 +409,8 @@
                     .join('');
 
                 const sectorHtml = w.sector
-                    ? `<span class="wagon-sector">Sektor ${escapeHtml(w.sector)}</span>`
-                    : `<span>${escapeHtml(w.type || '')}</span>`;
+                    ? `<span class="wagon-sector">Sektor ${escapeHtml(w.sector)}</span>` : `<span>${escapeHtml(w.type || '')}</span>`;
 
                 return `
                     <div class="${classes.join(' ')}">
-                        <div class="wagon-top">${sectorHtml}</div>
-                        <div class="wagon-num">${escapeHtml(w.number || '-')}</div>
-                        <div class="wagon-tags">${tags}</div>
-                    </div>
-                `;
-            }).join('');
-
-            return `
-                <div class="formation-box">
-                    <div class="formation-meta">
-                        <strong>Řazení: ${escapeHtml(trainName)}</strong>
-                        <span class="formation-badge ${isLive ? 'is-live' : ''}">${escapeHtml(statusText)}</span>
-                    </div>
-                    <div class="formation-strip">
-                        ${cardsHtml || '<span>Pro tento spoj není řazení dostupné.</span>'}
-                    </div>
-                    ${vagonLinksHtml}
-                </div>
-            `;
-        }
-
-        async function toggleFormationRow(train, rowElement) {
-            const existingDetail = rowElement.nextElementSibling;
-            if (existingDetail && existingDetail.classList.contains('formation-row')) {
-                existingDetail.remove();
-                return;
-            }
-
-            const colSpan = rowElement.children.length || 4;
-            const detailRow = document.createElement('tr');
-            detailRow.className = 'formation-row';
-            detailRow.innerHTML = `<td colspan="${colSpan}" class="formation-box">Načítám řazení vlaku ${escapeHtml(train.name)}…</td>`;
-            rowElement.after(detailRow);
-
-            try {
-                const params = new URLSearchParams({
-                    trainName: train.name || '',
-                    evaId: train.evaId || '',
-                    date: train.date || ''
-                });
-                const resp = await fetch(`/api/formation?${params.toString()}`, { cache: 'no-store' });
-                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-                const data = await resp.json();
-                detailRow.innerHTML = `<td colspan="${colSpan}" style="padding:0;">${renderFormationHtml(data)}</td>`;
-            } catch {
-                detailRow.innerHTML = `<td colspan="${colSpan}" class="formation-box">Řazení se nepodařilo načíst.</td>`;
-            }
-        }
-
-        function renderTrains(trains) {
-            const tbody = document.getElementById('boardBody');
-            if (!tbody) return;
-
-            tbody.innerHTML = '';
-            const limitedTrains = Array.isArray(trains) ? trains.slice(0, MAX_TRAINS) : [];
-            if (limitedTrains.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="status-cell">Žádné spoje nenalezeny.</td></tr>`;
-                return;
-            }
-
-            limitedTrains.forEach(train => {
-                const tr = document.createElement('tr');
-                tr.className = 'train-row';
-
-                const delayHtml = train.delay > 0
-                    ? ` <span class="actual-late">+${escapeHtml(train.delay)}'</span>`
-                    : '';
-
-                tr.innerHTML = `
-                    <td>${escapeHtml(train.realTime || train.plannedTime || '--:--')}${delayHtml}</td>
-                    <td><strong>${escapeHtml(train.name || '')}</strong></td>
-                    <td>${escapeHtml(train.destination || '')}</td>
-                    <td class="col-platform">${escapeHtml(train.platform || '-')}</td>
-                `;
-
-                tr.addEventListener('click', () => toggleFormationRow(train, tr));
-                tbody.appendChild(tr);
-            });
-        }
-
-        async function loadBoard() {
-            applyBoardMode(currentType);
-            updateStationTitle();
-            secondsLeft = 30;
-            updateCountdownBadge();
-
-            const tbody = document.getElementById('boardBody');
-            const station = document.getElementById('stationSelect')?.value || 'Wien Hbf';
-            const url = `/api/stationboard?station=${encodeURIComponent(station)}&type=${currentType}&limit=${MAX_TRAINS}&_=${Date.now()}`;
-
-            try {
-                const resp = await fetch(url, { cache: 'no-store' });
-                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-                const data = await resp.json();
-                renderTrains(data.trains || []);
-            } catch {
-                if (tbody) {
-                    tbody.innerHTML = `<tr><td colspan="4" class="status-cell">Chyba spojení s proxy serverem (běží node server.js?).</td></tr>`;
-                }
-            }
-        }
-
-        function startCountdown() {
-            if (countdownTimer) clearInterval(countdownTimer);
-            countdownTimer = setInterval(() => {
-                if (!autoRefresh) return;
-                secondsLeft -= 1;
-                if (secondsLeft <= 0) {
-                    loadBoard();
-                } else {
-                    updateCountdownBadge();
-                }
-            }, 1000);
-        }
-
-        document.getElementById('btnDep')?.addEventListener('click', () => {
-            applyBoardMode('dep');
-            loadBoard();
-        });
-
-        document.getElementById('btnArr')?.addEventListener('click', () => {
-            applyBoardMode('arr');
-            loadBoard();
-        });
-
-        document.getElementById('btnRefresh')?.addEventListener('click', () => {
-            loadBoard();
-        });
-
-        document.getElementById('btnAuto')?.addEventListener('click', (e) => {
-            autoRefresh = !autoRefresh;
-            e.currentTarget.textContent = autoRefresh ? 'Auto: ZAP' : 'Auto: VYP';
-            e.currentTarget
+                        <div class="wagon
