@@ -423,12 +423,11 @@
                 : `Orientační schéma${diag}`;
 
             const trainName = data?.trainName || '';
-            const { directUrl, searchUrl } = buildVagonWebUrls(trainName);
+            const { directUrl } = buildVagonWebUrls(trainName);
 
-            const vagonLinksHtml = trainName
-                ? `<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:14px;font-size:13px;">
-                       ${directUrl ? `<a href="${directUrl}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;text-decoration:underline;font-weight:600;">Otevřít řazení 2027 na vagonWEB (ÖBB) ↗</a>` : ''}
-                       <a href="${searchUrl}" target="_blank" rel="noopener noreferrer" style="color:#cbd5e1;text-decoration:underline;">Hledat ${escapeHtml(trainName)} na vagonWEB (2027) ↗</a>
+            const vagonLinksHtml = directUrl
+                ? `<div style="margin-top:10px;font-size:13px;">
+                       <a href="${directUrl}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;text-decoration:underline;font-weight:600;">Otevřít řazení 2027 na vagonWEB (ÖBB) ↗</a>
                    </div>`
                 : '';
 
@@ -468,7 +467,6 @@
                 </div>
             `;
         }
-
         async function toggleFormationRow(train, rowElement) {
             const existingDetail = rowElement.nextElementSibling;
             if (existingDetail && existingDetail.classList.contains('formation-row')) {
