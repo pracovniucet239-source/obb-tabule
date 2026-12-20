@@ -377,12 +377,23 @@
             return tags;
         }
 
-        function renderFormationHtml(data) {
+       function renderFormationHtml(data) {
             const wagons = Array.isArray(data?.wagons) ? data.wagons : [];
             const isLive = Boolean(data?.hasLiveFormation && !data?.isFallback);
+            const diag = data?.diagnostic && data.diagnostic !== 'ok' ? ` (${data.diagnostic})` : '';
             const statusText = isLive
                 ? 'Živé řazení ÖBB'
-                : 'Orientační schéma (živé řazení není k dispozici)';
+                : `Orientační schéma${diag}`;
+
+            const trainName = data?.trainName || '';
+            const vagonWebUrl = `https://www.vagonweb.cz/razeni/?hledani=${encodeURIComponent(trainName)}`;
+            const fallbackLinkHtml = !isLive && trainName
+                ? `<div style="margin-top:10px;font-size:12px;">
+                       <a href="${vagonWebUrl}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;text-decoration:underline;">
+                           Ověřit skutečné řazení na vagonWEB ↗
+                       </a>
+                   </div>`
+                : '';
 
             const cardsHtml = wagons.map(w => {
                 const classes = ['wagon-card'];
@@ -405,6 +416,20 @@
                         <div class="wagon-tags">${tags}</div>
                     </div>
                 `;
+            }).join('');
+
+            return `
+                <div class="formation-box">
+                    <div class="formation-meta">
+                        <strong>Řazení: ${escapeHtml(trainName)}</strong>
+                        <span class="formation-badge ${isLive ? 'is-live' : ''}">${escapeHtml(statusText)}</span>
+                    </div>
+                    <div class="formation-strip">
+                        ${cardsHtml || '<span>Pro tento spoj není řazení dostupné.</span>'}
+                    </div>
+                    ${fallbackLinkHtml}
+                </div>
+            `;
             }).join('');
 
             return `
