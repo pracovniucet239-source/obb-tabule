@@ -98,8 +98,8 @@
         }
 
         .board-topbar {
-            display: flex;
-            justify-content: space-between;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
             align-items: center;
             gap: 12px;
             padding: 10px 14px;
@@ -109,7 +109,16 @@
             letter-spacing: 0.02em;
         }
 
+        .board-station {
+            text-align: center;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+        }
+
         .board-clock {
+            justify-self: end;
             font-variant-numeric: tabular-nums;
             color: var(--board-accent);
         }
@@ -298,6 +307,7 @@
     <main class="board-wrap">
         <div class="board-topbar">
             <span id="boardModeTitle">Odjezdy (Abfahrten)</span>
+            <span id="boardStationTitle" class="board-station">Wien Hbf</span>
             <span id="liveClock" class="board-clock">--:--:--</span>
         </div>
         <table class="board-table">
@@ -347,6 +357,13 @@
             if (dirColEl) dirColEl.textContent = isArr ? 'Odkud / Von' : 'Směr / Nach';
         }
 
+        function updateStationTitle() {
+            const select = document.getElementById('stationSelect');
+            const titleEl = document.getElementById('boardStationTitle');
+            if (!select || !titleEl) return;
+            titleEl.textContent = select.options[select.selectedIndex]?.text || select.value || 'Wien Hbf';
+        }
+
         function updateLiveClock() {
             const clockEl = document.getElementById('liveClock');
             if (!clockEl) return;
@@ -377,12 +394,39 @@
             return tags;
         }
 
+        function buildVagonWebUrls(trainName = '') {
+            const clean = String(trainName).trim();
+            const match = clean.match(/^([A-Za-zÄÖÜäöüß]+)\s*(\d+)/);
+            const rok = '2027';
+
+            const searchUrl = `https://www.vagonweb.cz/razeni/?hledani=${encodeURIComponent(clean)}&rok=${rok}`;
+            if (!match) {
+                return { directUrl: null, searchUrl };
+            }
+
+            const cat = match[1].toUpperCase();
+            const num = match[2];
+            const directUrl = `https://www.vagonweb.cz/razeni/vlak.php?zeme=%C3%96BB&kategorie=${encodeURIComponent(cat)}&cislo=${encodeURIComponent(num)}&rok=${rok}`;
+            return { directUrl, searchUrl };
+        }
+
         function renderFormationHtml(data) {
             const wagons = Array.isArray(data?.wagons) ? data.wagons : [];
             const isLive = Boolean(data?.hasLiveFormation && !data?.isFallback);
+            const diag = data?.diagnostic && data.diagnostic !== 'ok' ? ` (${data.diagnostic})` : '';
             const statusText = isLive
                 ? 'Živé řazení ÖBB'
-                : 'Orientační schéma (živé řazení není k dispozici)';
+                : `Orientační schéma${diag}`;
+
+            const trainName = data?.trainName || '';
+            const { directUrl, searchUrl } = buildVagonWebUrls(trainName);
+
+            const vagonLinksHtml = trainName
+                ? `<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:14px;font-size:13px;">
+                       ${directUrl ? `<a href="${directUrl}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;text-decoration:underline;font-weight:600;">Otevřít řazení 2027 na vagonWEB (ÖBB) ↗</a>` : ''}
+                       <a href="${searchUrl}" target="_blank" rel="noopener noreferrer" style="color:#cbd5e1;text-decoration:underline;">Hledat ${escapeHtml(trainName)} na vagonWEB (2027) ↗</a>
+                   </div>`
+                : '';
 
             const cardsHtml = wagons.map(w => {
                 const classes = ['wagon-card'];
@@ -410,12 +454,13 @@
             return `
                 <div class="formation-box">
                     <div class="formation-meta">
-                        <strong>Řazení: ${escapeHtml(data?.trainName || '')}</strong>
+                        <strong>Řazení: ${escapeHtml(trainName)}</strong>
                         <span class="formation-badge ${isLive ? 'is-live' : ''}">${escapeHtml(statusText)}</span>
                     </div>
                     <div class="formation-strip">
                         ${cardsHtml || '<span>Pro tento spoj není řazení dostupné.</span>'}
                     </div>
+                    ${vagonLinksHtml}
                 </div>
             `;
         }
@@ -480,6 +525,7 @@
 
         async function loadBoard() {
             applyBoardMode(currentType);
+            updateStationTitle();
             secondsLeft = 30;
             updateCountdownBadge();
 
@@ -534,9 +580,11 @@
         });
 
         document.getElementById('stationSelect')?.addEventListener('change', () => {
+            updateStationTitle();
             loadBoard();
         });
 
+        updateStationTitle();
         updateLiveClock();
         setInterval(updateLiveClock, 1000);
         startCountdown();
