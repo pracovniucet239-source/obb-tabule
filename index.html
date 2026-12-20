@@ -283,7 +283,7 @@
             color: #e2e8f0;
         }
 
-        /* Vánoční motiv */
+        /* Vánoční motiv (přepínatelný tlačítkem) */
         body.xmas .topbar {
             background: linear-gradient(90deg, #7f1d1d 0%, #991b1b 55%, #78350f 100%);
             border-bottom: 2px solid #facc15;
@@ -291,3 +291,166 @@
 
         body.xmas .board-wrap {
             border: 2px solid rgba(250, 204, 21, 0.55);
+            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+        }
+
+        body.xmas .board-station::before {
+            content: "❄ ";
+            color: #fde68a;
+        }
+
+        body.xmas .board-station::after {
+            content: " ❄";
+            color: #fde68a;
+        }
+
+        body.xmas .formation-box {
+            border-top: 2px solid rgba(250, 204, 21, 0.45);
+        }
+    </style>
+</head>
+<body class="mode-dep">
+    <header class="topbar">
+        <h1 class="topbar-title">ÖBB Živá tabule &amp; Řazení</h1>
+        <div class="controls">
+            <select id="stationSelect" aria-label="Stanice">
+                <option value="Wien Hbf" selected>Wien Hbf</option>
+                <option value="Wien Meidling">Wien Meidling</option>
+                <option value="Salzburg Hbf">Salzburg Hbf</option>
+                <option value="Innsbruck Hbf">Innsbruck Hbf</option>
+                <option value="Graz Hbf">Graz Hbf</option>
+                <option value="Linz Hbf">Linz Hbf</option>
+            </select>
+            <button id="btnDep" type="button" class="active">Odjezdy</button>
+            <button id="btnArr" type="button">Příjezdy</button>
+            <button id="btnRefresh" type="button">↻ Obnovit</button>
+            <button id="btnAuto" type="button" class="active">Auto: ZAP</button>
+            <button id="btnXmas" type="button">🎄 Vánoce</button>
+            <span id="countdownBadge" class="refresh-badge">Obnovení za 30 s</span>
+        </div>
+    </header>
+
+    <main class="board-wrap">
+        <div class="board-topbar">
+            <span id="boardModeTitle">Odjezdy (Abfahrten)</span>
+            <span id="boardStationTitle" class="board-station">Wien Hbf</span>
+            <span id="liveClock" class="board-clock">--:--:--</span>
+        </div>
+        <table class="board-table">
+            <thead>
+                <tr>
+                    <th>Čas</th>
+                    <th>Vlak</th>
+                    <th id="colDirection">Směr / Nach</th>
+                    <th class="col-platform">Nást.</th>
+                </tr>
+            </thead>
+            <tbody id="boardBody">
+                <tr>
+                    <td colspan="4" class="status-cell">Načítám spoje…</td>
+                </tr>
+            </tbody>
+        </table>
+    </main>
+
+    <script>
+        let currentType = 'dep';
+        let autoRefresh = true;
+        let secondsLeft = 30;
+        let countdownTimer = null;
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function applyBoardMode(mode) {
+            currentType = mode === 'arr' ? 'arr' : 'dep';
+            const isArr = currentType === 'arr';
+
+            document.body.classList.toggle('mode-arr', isArr);
+            document.body.classList.toggle('mode-dep', !isArr);
+
+            document.getElementById('btnDep')?.classList.toggle('active', !isArr);
+            document.getElementById('btnArr')?.classList.toggle('active', isArr);
+
+            const titleEl = document.getElementById('boardModeTitle');
+            const dirColEl = document.getElementById('colDirection');
+            if (titleEl) titleEl.textContent = isArr ? 'Příjezdy (Ankünfte)' : 'Odjezdy (Abfahrten)';
+            if (dirColEl) dirColEl.textContent = isArr ? 'Odkud / Von' : 'Směr / Nach';
+        }
+
+        function updateStationTitle() {
+            const select = document.getElementById('stationSelect');
+            const titleEl = document.getElementById('boardStationTitle');
+            if (!select || !titleEl) return;
+            titleEl.textContent = select.options[select.selectedIndex]?.text || select.value || 'Wien Hbf';
+        }
+
+        function updateLiveClock() {
+            const clockEl = document.getElementById('liveClock');
+            if (!clockEl) return;
+            clockEl.textContent = new Intl.DateTimeFormat('cs-CZ', {
+                timeZone: 'Europe/Vienna',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            }).format(new Date());
+        }
+
+        function updateCountdownBadge() {
+            const badge = document.getElementById('countdownBadge');
+            if (!badge) return;
+            badge.textContent = autoRefresh ? `Obnovení za ${secondsLeft} s` : 'Auto: VYP'; }  function getWagonTags(w) { const tags = []; if (w.isLoco) tags.push('Loko'); if (w.dining) tags.push('Jídelna'); if (w.firstClass && w.secondClass) tags.push('1./2. tř.'); else if (w.firstClass) tags.push('1. tř.'); else if (w.secondClass && !w.isLoco) tags.push('2. tř.'); if (w.quiet) tags.push('Tichý'); if (w.bike) tags.push('Kola'); if (w.wheelchair) tags.push('ZTP'); return tags; }  function buildVagonWebUrls(trainName = '') { const clean = String(trainName).trim(); const rok = '2027';  const zugMatch = clean.match(/\(Zug-Nr\.\s*(\d+)\)/i); const cleanQuery = clean.replace(/\(Zug-Nr\.\s*\d+\)/i, '').trim() \vert{}\vert{} clean;  const match = cleanQuery.match(/^(RJX\vert{}RJ\vert{}ICE\vert{}EC\vert{}IC\vert{}EN\vert{}D\vert{}REX\vert{}CJX)\s*(\d+)/i); if (!match) { return { directUrl: null }; }  const cat = match[1].toUpperCase(); const num = zugMatch ? zugMatch[1] : match[2]; const directUrl = `https://www.vagonweb.cz/razeni/vlak.php?zeme=\%C3\%96BB&kategorie=${encodeURIComponent(cat)}&cislo=${encodeURIComponent(num)}&rok=${rok}`;
+            return { directUrl };
+        }
+
+        function renderFormationHtml(data) {
+            const wagons = Array.isArray(data?.wagons) ? data.wagons : [];
+            const isLive = Boolean(data?.hasLiveFormation && !data?.isFallback);
+            const diag = data?.diagnostic && data.diagnostic !== 'ok' ? ` (${data.diagnostic})` : ''; const statusText = isLive ? 'Živé řazení ÖBB' : `Orientační schéma${diag}`;
+
+            const trainName = data?.trainName || '';
+            const { directUrl } = buildVagonWebUrls(trainName);
+
+            const vagonLinksHtml = directUrl
+                ? `<div style="margin-top:10px;font-size:13px;">
+                       <a href="${directUrl}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;text-decoration:underline;font-weight:600;">Otevřít řazení 2027 na vagonWEB (ÖBB) ↗</a>
+                   </div>`
+                : '';
+
+            const cardsHtml = wagons.map(w => {
+                const classes = ['wagon-card'];
+                if (w.isLoco) classes.push('is-loco');
+                else if (w.dining) classes.push('is-dining');
+                else if (w.firstClass && !w.secondClass) classes.push('is-first');
+
+                const tags = getWagonTags(w)
+                    .map(t => `<span class="wagon-tag">${escapeHtml(t)}</span>`)
+                    .join('');
+
+                const sectorHtml = w.sector
+                    ? `<span class="wagon-sector">Sektor ${escapeHtml(w.sector)}</span>` : `<span>${escapeHtml(w.type || '')}</span>`;
+
+                return `
+                    <div class="${classes.join(' ')}">
+                        <div class="wagon-top">${sectorHtml}</div>
+                        <div class="wagon-num">${escapeHtml(w.number || '-')}</div>
+                        <div class="wagon-tags">${tags}</div>
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="formation-box">
+                    <div class="formation-meta">
+                        <strong>Řazení: ${escapeHtml(trainName)}</strong>
+                        <span class="formation-badge ${isLive ? 'is-live' : ''}">${escapeHtml(statusText)}</span>
+                    </div>
+                    <div class="formation-strip">
+                        ${cardsHtml || '<span>Pro tento spoj není řazení dostupné.</span>'}
+                    </div>
+                    ${vagonLinksHtml}
