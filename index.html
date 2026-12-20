@@ -366,51 +366,92 @@
             titleEl.textContent = select.options[select.selectedIndex]?.text || select.value || 'Wien Hbf';
         }
 
-        function updateLiveClock() {
+      function updateLiveClock() {
             const clockEl = document.getElementById('liveClock');
             if (!clockEl) return;
-            clockEl.textContent = new Intl.DateTimeFormat('cs-CZ', {
-                timeZone: 'Europe/Vienna',
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit'
-            }).format(new Date());
+            try {
+                clockEl.textContent = new Intl.DateTimeFormat('cs-CZ', {
+                    timeZone: 'Europe/Vienna',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                }).format(new Date());
+            } catch {
+                clockEl.textContent = new Date().toTimeString().slice(0, 8);
+            }
         }
 
         function updateCountdownBadge() {
             const badge = document.getElementById('countdownBadge');
             if (!badge) return;
-            badge.textContent = autoRefresh ? `Obnovení za ${secondsLeft} s` : 'Auto: VYP'; }  function getWagonTags(w) { const tags = []; if (w.isLoco) tags.push('Loko'); if (w.dining) tags.push('Jídelna'); if (w.firstClass && w.secondClass) tags.push('1./2. tř.'); else if (w.firstClass) tags.push('1. tř.'); else if (w.secondClass && !w.isLoco) tags.push('2. tř.'); if (w.quiet) tags.push('Tichý'); if (w.bike) tags.push('Kola'); if (w.wheelchair) tags.push('ZTP'); return tags; }  function buildVagonWebUrls(trainName = '') { const clean = String(trainName).trim(); const rok = '2027';  const zugMatch = clean.match(/\(Zug-Nr\.\s*(\d+)\)/i); const cleanQuery = clean.replace(/\(Zug-Nr\.\s*\d+\)/i, '').trim() \vert{}\vert{} clean;  const match = cleanQuery.match(/^(RJX\vert{}RJ\vert{}ICE\vert{}EC\vert{}IC\vert{}EN\vert{}D\vert{}REX\vert{}CJX)\s*(\d+)/i); if (!match) { return { directUrl: null }; }  const cat = match[1].toUpperCase(); const num = zugMatch ? zugMatch[1] : match[2]; const directUrl = `https://www.vagonweb.cz/razeni/vlak.php?zeme=\%C3\%96BB&kategorie=${encodeURIComponent(cat)}&cislo=${encodeURIComponent(num)}&rok=${rok}`;
-            return { directUrl };
+            badge.textContent = autoRefresh ? `Obnovení za ${secondsLeft} s` : 'Auto: VYP';
         }
 
-        function renderFormationHtml(data) {
-            const wagons = Array.isArray(data?.wagons) ? data.wagons : [];
-            const isLive = Boolean(data?.hasLiveFormation && !data?.isFallback);
-            const diag = data?.diagnostic && data.diagnostic !== 'ok' ? ` (${data.diagnostic})` : ''; const statusText = isLive ? 'Živé řazení ÖBB' : `Orientační schéma${diag}`;
+        async function loadBoard() {
+            applyBoardMode(currentType);
+            updateStationTitle();
+            secondsLeft = 30;
+            updateCountdownBadge();
 
-            const trainName = data?.trainName || '';
-            const { directUrl } = buildVagonWebUrls(trainName);
+            const tbody = document.getElementById('boardBody');
+            const station = document.getElementById('stationSelect')?.value || 'Wien Hbf';
+            const url = `/api/stationboard?station=${encodeURIComponent(station)}&type=${currentType}&limit=${MAX_TRAINS}&_=${Date.now()}`;
 
-            const vagonLinksHtml = directUrl
-                ? `<div style="margin-top:10px;font-size:13px;">
-                       <a href="${directUrl}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;text-decoration:underline;font-weight:600;">Otevřít řazení 2027 na vagonWEB (ÖBB) ↗</a>
-                   </div>`
-                : '';
+            try {
+                const resp = await fetch(url, { cache: 'no-store' });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const data = await resp.json();
+                renderTrains(data.trains || []);
+            } catch (err) {
+                console.error('loadBoard error:', err);
+                if (tbody) {
+                    tbody.innerHTML = `<tr><td colspan="4" class="status-cell">Spoje se nepodařilo načíst (${escapeHtml(err?.message || 'chyba')}).</td></tr>`;
+                }
+            }
+        }
 
-            const cardsHtml = wagons.map(w => {
-                const classes = ['wagon-card'];
-                if (w.isLoco) classes.push('is-loco');
-                else if (w.dining) classes.push('is-dining');
-                else if (w.firstClass && !w.secondClass) classes.push('is-first');
+        function startCountdown() {
+            if (countdownTimer) clearInterval(countdownTimer);
+            countdownTimer = setInterval(() => {
+                if (!autoRefresh) return;
+                secondsLeft -= 1;
+                if (secondsLeft <= 0) {
+                    loadBoard();
+                } else {
+                    updateCountdownBadge();
+                }
+            }, 1000);
+        }
 
-                const tags = getWagonTags(w)
-                    .map(t => `<span class="wagon-tag">${escapeHtml(t)}</span>`)
-                    .join('');
+        document.getElementById('btnDep')?.addEventListener('click', () => {
+            applyBoardMode('dep');
+            loadBoard();
+        });
 
-                const sectorHtml = w.sector
-                    ? `<span class="wagon-sector">Sektor ${escapeHtml(w.sector)}</span>` : `<span>${escapeHtml(w.type || '')}</span>`;
+        document.getElementById('btnArr')?.addEventListener('click', () => {
+            applyBoardMode('arr');
+            loadBoard();
+        });
 
-                return `
-                    <div class="${classes.join(' ')}">
-                        <div class="wagon
+        document.getElementById('btnRefresh')?.addEventListener('click', () => {
+            loadBoard();
+        });
+
+        document.getElementById('btnAuto')?.addEventListener('click', (e) => {
+            autoRefresh = !autoRefresh;
+            e.currentTarget.textContent = autoRefresh ? 'Auto: ZAP' : 'Auto: VYP';
+            e.currentTarget.classList.toggle('active', autoRefresh);
+            updateCountdownBadge();
+        });
+
+        document.getElementById('stationSelect')?.addEventListener('change', () => {
+            updateStationTitle();
+            loadBoard();
+        });
+
+        updateStationTitle();
+        updateLiveClock();
+        setInterval(updateLiveClock, 1000);
+        startCountdown();
+        loadBoard();
+    </script>
