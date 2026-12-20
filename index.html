@@ -283,7 +283,7 @@
             color: #e2e8f0;
         }
 
-        /* Vánoční motiv (přepínatelný tlačítkem) */
+        /* Vánoční atmosféra (aktivní automaticky) */
         body.xmas .topbar {
             background: linear-gradient(90deg, #7f1d1d 0%, #991b1b 55%, #78350f 100%);
             border-bottom: 2px solid #facc15;
@@ -309,7 +309,7 @@
         }
     </style>
 </head>
-<body class="mode-dep">
+<body class="mode-dep xmas">
     <header class="topbar">
         <h1 class="topbar-title">ÖBB Živá tabule &amp; Řazení</h1>
         <div class="controls">
@@ -325,7 +325,6 @@
             <button id="btnArr" type="button">Příjezdy</button>
             <button id="btnRefresh" type="button">↻ Obnovit</button>
             <button id="btnAuto" type="button" class="active">Auto: ZAP</button>
-            <button id="btnXmas" type="button">🎄 Vánoce</button>
             <span id="countdownBadge" class="refresh-badge">Obnovení za 30 s</span>
         </div>
     </header>
@@ -354,7 +353,7 @@
     </main>
 
     <script>
-        const MAX_TRAINS = 30;
+        const MAX_TRAINS = 60;
 
         let currentType = 'dep';
         let autoRefresh = true;
@@ -605,25 +604,4 @@
         document.getElementById('btnAuto')?.addEventListener('click', (e) => {
             autoRefresh = !autoRefresh;
             e.currentTarget.textContent = autoRefresh ? 'Auto: ZAP' : 'Auto: VYP';
-            e.currentTarget.classList.toggle('active', autoRefresh);
-            updateCountdownBadge();
-        });
-
-        document.getElementById('btnXmas')?.addEventListener('click', (e) => {
-            const active = document.body.classList.toggle('xmas');
-            e.currentTarget.classList.toggle('active', active);
-        });
-
-        document.getElementById('stationSelect')?.addEventListener('change', () => {
-            updateStationTitle();
-            loadBoard();
-        });
-
-        updateStationTitle();
-        updateLiveClock();
-        setInterval(updateLiveClock, 1000);
-        startCountdown();
-        loadBoard();
-    </script>
-</body>
-</html>
+            e.currentTarget
