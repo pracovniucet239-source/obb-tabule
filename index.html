@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>tabuleobb.ladik.eu</title>
-  <style>
+ <style>
 :root {
     --board-bg: #0a269e;
     --board-header: #051666;
@@ -23,9 +23,7 @@ body.mode-arr {
     --board-row-alt: #187a39;
 }
 
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
@@ -44,12 +42,6 @@ body {
     padding: 12px 18px;
     background: var(--bar-bg);
     color: #ffffff;
-}
-
-.topbar-title {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 700;
 }
 
 .controls {
@@ -77,21 +69,13 @@ body {
     border-color: #ffffff;
 }
 
-.refresh-badge {
-    padding: 6px 10px;
-    border-radius: 6px;
-    background: rgba(0, 0, 0, 0.28);
-    font-size: 13px;
-    font-weight: 600;
-}
-
 .board-wrap {
     margin: 16px auto;
     max-width: 1160px;
     border-radius: 6px;
     overflow: hidden;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32);
-    background: var(--board-bg);
+    background: var(--board-bg) !important;
     color: var(--board-text);
 }
 
@@ -100,19 +84,19 @@ body {
     justify-content: space-between;
     align-items: center;
     padding: 10px 14px;
-    background: var(--board-header);
+    background: var(--board-header) !important;
     font-weight: 700;
     font-size: 16px;
-    letter-spacing: 0.02em;
 }
 
 .board-table {
     width: 100%;
     border-collapse: collapse;
+    background: var(--board-bg) !important;
 }
 
 .board-table th {
-    background: var(--board-header);
+    background: var(--board-header) !important;
     padding: 8px 12px;
     text-align: left;
     font-size: 13px;
@@ -123,145 +107,44 @@ body {
     padding: 9px 12px;
     border-bottom: 1px solid var(--board-border);
     font-size: 15px;
-    vertical-align: middle;
+    background: transparent !important;
 }
 
 .board-table tbody tr.train-row {
+    background: var(--board-bg) !important;
     cursor: pointer;
-    transition: filter 0.15s ease;
 }
 
 .board-table tbody tr.train-row:nth-of-type(even) {
-    background: var(--board-row-alt);
-}
-
-.board-table tbody tr.train-row:hover {
-    filter: brightness(1.12);
+    background: var(--board-row-alt) !important;
 }
 
 .col-platform {
     text-align: right !important;
     font-weight: 700;
-    color: var(--board-accent);
-    white-space: nowrap;
+    color: var(--board-accent) !important;
 }
 
-.actual-late {
-    color: var(--board-late);
-    font-weight: 700;
-}
-
-.actual-cancel {
-    color: var(--board-cancel);
-    font-weight: 700;
-}
-
-.status-cell {
-    text-align: center !important;
-    padding: 18px 12px !important;
-    color: #e2e8f0;
-}
+.actual-late { color: var(--board-late); font-weight: 700; }
+.actual-cancel { color: var(--board-cancel); font-weight: 700; }
 
 .formation-box {
     padding: 12px 16px;
-    background: #0f172a;
+    background: #0f172a !important;
     border-top: 1px solid #1e293b;
 }
-
-.formation-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 10px;
-    font-size: 13px;
-    color: #cbd5e1;
-}
-
-.formation-badge {
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 600;
-    background: #1e293b;
-    color: #e2e8f0;
-}
-
-.formation-badge.is-live {
-    background: #14532d;
-    color: #bbf7d0;
-}
-
-.formation-strip {
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 8px;
-    overflow-x: auto;
-    padding-bottom: 6px;
-}
-
-.wagon-card {
-    min-width: 96px;
-    flex: 0 0 auto;
-    border-radius: 8px;
-    padding: 8px 10px;
-    background: #1e293b;
-    border: 1px solid #334155;
-    color: #f8fafc;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.wagon-card.is-loco {
-    background: #7f1d1d;
-    border-color: #ef4444;
-}
-
-.wagon-card.is-first {
-    border-color: #f59e0b;
-}
-
-.wagon-card.is-dining {
-    background: #312e81;
-    border-color: #818cf8;
-}
-
-.wagon-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 11px;
-    color: #cbd5e1;
-}
-
-.wagon-sector {
-    background: rgba(255, 255, 255, 0.14);
-    padding: 1px 6px;
-    border-radius: 4px;
-    font-weight: 700;
-}
-
-.wagon-num {
-    font-size: 16px;
-    font-weight: 700;
-    line-height: 1.1;
-}
-
-.wagon-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 2px;
-}
-
-.wagon-tag {
-    font-size: 10px;
-    padding: 1px 5px;
-    border-radius: 4px;
-    background: rgba(15, 23, 42, 0.65);
-    color: #e2e8f0;
-}
+.formation-meta { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-size: 13px; color: #cbd5e1; }
+.formation-badge { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #1e293b; color: #e2e8f0; }
+.formation-badge.is-live { background: #14532d; color: #bbf7d0; }
+.formation-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+.wagon-card { min-width: 96px; flex: 0 0 auto; border-radius: 8px; padding: 8px 10px; background: #1e293b; border: 1px solid #334155; color: #f8fafc; display: flex; flex-direction: column; gap: 4px; }
+.wagon-card.is-loco { background: #7f1d1d; border-color: #ef4444; }
+.wagon-card.is-dining { background: #312e81; border-color: #818cf8; }
+.wagon-card.is-first { border-color: #f59e0b; }
+.wagon-sector { background: rgba(255,255,255,0.14); padding: 1px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; }
+.wagon-num { font-size: 16px; font-weight: 700; }
+.wagon-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.wagon-tag { font-size: 10px; padding: 1px 5px; border-radius: 4px; background: rgba(15,23,42,0.65); }
 </style>
 </head>
 <body>
@@ -302,148 +185,191 @@ body {
 
 <script>
 const REFRESH_INTERVAL = 30;
-let currentType = 'dep';
-let currentEvaId = '8103000';
-let autoRefreshEnabled = true;
-let secondsLeft = REFRESH_INTERVAL;
-let countdownTimer = null;
+let currentType = 'dep'; // 'dep' | 'arr'
 
-document.getElementById('stationSelect').addEventListener('change', () => {
-    resetCountdown();
-    loadBoard();
-});
-
-function setType(type) {
-    currentType = type;
-    document.getElementById('btnDep').classList.toggle('active', type === 'dep');
-    document.getElementById('btnArr').classList.toggle('active', type === 'arr');
-    resetCountdown();
-    loadBoard();
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
 }
 
-function manualRefresh() {
-    resetCountdown();
-    loadBoard();
+function applyBoardMode(mode) {
+    currentType = mode === 'arr' ? 'arr' : 'dep';
+    const isArr = currentType === 'arr';
+
+    document.body.classList.toggle('mode-arr', isArr);
+    document.body.classList.toggle('mode-dep', !isArr);
+
+    document.getElementById('btnDep')?.classList.toggle('active', !isArr);
+    document.getElementById('btnArr')?.classList.toggle('active', isArr);
+
+    const titleEl = document.getElementById('boardModeTitle');
+    const dirColEl = document.getElementById('colDirection');
+    if (titleEl) titleEl.textContent = isArr ? 'Příjezdy (Ankünfte)' : 'Odjezdy (Abfahrten)';
+    if (dirColEl) dirColEl.textContent = isArr ? 'Odkud / Von' : 'Směr / Nach';
 }
 
-function toggleAutoRefresh() {
-    autoRefreshEnabled = !autoRefreshEnabled;
-    const btn = document.getElementById('btnAuto');
-    btn.classList.toggle('active', autoRefreshEnabled);
-    btn.textContent = autoRefreshEnabled ? 'Auto: ZAP' : 'Auto: VYP';
-    updateCountdownLabel();
+function updateLiveClock() {
+    const clockEl = document.getElementById('liveClock');
+    if (!clockEl) return;
+    clockEl.textContent = new Intl.DateTimeFormat('cs-CZ', {
+        timeZone: 'Europe/Vienna',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+    }).format(new Date());
 }
 
-function resetCountdown() {
-    secondsLeft = REFRESH_INTERVAL;
-    updateCountdownLabel();
+function getWagonTags(w) {
+    const tags = [];
+    if (w.isLoco) tags.push('Loko');
+    if (w.dining) tags.push('Jídelna');
+    if (w.firstClass && w.secondClass) tags.push('1./2. tř.');
+    else if (w.firstClass) tags.push('1. tř.');
+    else if (w.secondClass && !w.isLoco) tags.push('2. tř.');
+    if (w.quiet) tags.push('Tichý');
+    if (w.bike) tags.push('Kola');
+    if (w.wheelchair) tags.push('ZTP');
+    return tags;
 }
 
-function updateCountdownLabel() {
-    const el = document.getElementById('refreshCountdown');
-    el.textContent = autoRefreshEnabled ? `Obnovení za ${secondsLeft} s` : 'Autoobnovení vypnuto';
+function renderFormationHtml(data) {
+    const wagons = Array.isArray(data?.wagons) ? data.wagons : [];
+    const isLive = Boolean(data?.hasLiveFormation && !data?.isFallback);
+    const statusText = isLive
+        ? 'Živé řazení ÖBB'
+        : 'Orientační schéma (živé řazení není k dispozici)';
+
+    const cardsHtml = wagons.map(w => {
+        const classes = ['wagon-card'];
+        if (w.isLoco) classes.push('is-loco');
+        else if (w.dining) classes.push('is-dining');
+        else if (w.firstClass && !w.secondClass) classes.push('is-first');
+
+        const tags = getWagonTags(w)
+            .map(t => `<span class="wagon-tag">${escapeHtml(t)}</span>`)
+            .join('');
+
+        const sectorHtml = w.sector
+            ? `<span class="wagon-sector">Sektor ${escapeHtml(w.sector)}</span>`
+            : `<span>${escapeHtml(w.type || '')}</span>`;
+
+        return `
+            <div class="${classes.join(' ')}">
+                <div class="wagon-top">${sectorHtml}</div>
+                <div class="wagon-num">${escapeHtml(w.number || '-')}</div>
+                <div class="wagon-tags">${tags}</div>
+            </div>
+        `;
+    }).join('');
+
+    return `
+        <div class="formation-box">
+            <div class="formation-meta">
+                <strong>Řazení: ${escapeHtml(data?.trainName || '')}</strong>
+                <span class="formation-badge ${isLive ? 'is-live' : ''}">${escapeHtml(statusText)}</span>
+            </div>
+            <div class="formation-strip">
+                ${cardsHtml || '<span>Pro tento spoj není řazení dostupné.</span>'}
+            </div>
+        </div>
+    `;
 }
 
-function startAutoRefresh() {
-    if (countdownTimer) clearInterval(countdownTimer);
-    countdownTimer = setInterval(() => {
-        if (!autoRefreshEnabled) return;
-        secondsLeft--;
-        if (secondsLeft <= 0) {
-            secondsLeft = REFRESH_INTERVAL;
-            loadBoard(true);
-        }
-        updateCountdownLabel();
-    }, 1000);
-}
-
-async function loadBoard(silent = false) {
-    const station = document.getElementById('stationSelect').value;
-    const tbody = document.getElementById('boardBody');
-    if (!silent) {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Načítám živá data z ÖBB…</td></tr>';
-    }
-
-    try {
-        const res = await fetch(`/api/stationboard?station=${encodeURIComponent(station)}&type=${currentType}`);
-        const data = await res.json();
-        currentEvaId = data.evaId;
-
-        if (!data.trains || data.trains.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Žádné spoje nenalezeny.</td></tr>';
-            return;
-        }
-
-        tbody.innerHTML = '';
-        data.trains.forEach((t, idx) => {
-            const tr = document.createElement('tr');
-            tr.className = 'train-row';
-            tr.innerHTML = `
-                <td>
-                    <strong>${t.plannedTime}</strong>${t.delay > 0 ? `<span class="delay-badge">+${t.delay}'</span>` : ''}
-                </td>
-                <td><strong>${t.name}</strong></td>
-                <td>${t.destination}</td>
-                <td><span class="platform-box">${t.platform}</span></td>
-            `;
-            tr.onclick = () => toggleFormation(tr, t, idx);
-            tbody.appendChild(tr);
-        });
-    } catch (e) {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#f87171;">Chyba spojení s proxy serverem (běží node server.js?).</td></tr>';
-    }
-}
-
-async function toggleFormation(rowEl, train, idx) {
-    const existing = document.getElementById(`form-${idx}`);
-    if (existing) {
-        existing.remove();
+async function toggleFormationRow(train, rowElement) {
+    const existingDetail = rowElement.nextElementSibling;
+    if (existingDetail && existingDetail.classList.contains('formation-row')) {
+        existingDetail.remove();
         return;
     }
 
+    const colSpan = rowElement.children.length || 4;
     const detailRow = document.createElement('tr');
-    detailRow.id = `form-${idx}`; const td = document.createElement('td'); td.colSpan = 4; td.className = 'formation-panel'; td.innerHTML = 'Načítám grafické řazení vlaku…'; detailRow.appendChild(td); rowEl.after(detailRow);  try { const url = `/api/formation?jid=${encodeURIComponent(train.id)}&trainName=${encodeURIComponent(train.name)}&evaId=${train.evaId}&date=${train.date}`; const res = await fetch(url); const data = await res.json();  let html = `<div><strong>Řazení vlaku ${train.name}</strong></div>`;
+    detailRow.className = 'formation-row';
+    detailRow.innerHTML = `<td colspan="${colSpan}" class="formation-box">Načítám řazení vlaku ${escapeHtml(train.name)}…</td>`;
+    rowElement.after(detailRow);
 
-        if (data.hasLiveFormation && data.wagons.length > 0) {
-            html += `<div class="track-wrapper"><div class="train-composition">`;
-            data.wagons.forEach(w => {
-                const cls = w.isLoco ? 'loco' : (w.dining ? 'dining' : (w.firstClass ? 'first' : ''));
-                const icons = [
-                    w.firstClass && !w.isLoco ? '1.' : '',
-                    w.dining ? '🍴' : '',
-                    w.bike ? '🚲' : '',
-                    w.wheelchair ? '♿' : '',
-                    w.quiet ? '🔇' : ''
-                ].filter(Boolean).join(' ');
-
-                html += `
-                    <div class="wagon-card">
-                        <div class="sector-tag">${w.sector ? 'Sektor ' + w.sector : '&nbsp;'}</div>
-                        <div class="wagon-body ${cls}">
-                            <div>${w.isLoco ? 'LOK' : (w.number || 'Vůz')}</div>
-                            <div class="wagon-icons">${icons}</div>
-                        </div>
-                        <div class="wheels"><div class="wheel"></div><div class="wheel"></div></div>
-                    </div>
-                `;
-            });
-            html += `</div></div>`;
-        } else {
-            html += `<p style="color:#9ca3af;font-size:0.9rem;margin:8px 0;">Pro tento spoj není z živého API momentálně dostupné přesné pořadí vozů (bývá jen u dálkových vlaků RJ/IC/EC/EN).</p>`;
-        }
-
-        if (data.vagonWebUrl) {
-            html += `<a class="vagonweb-link" href="${data.vagonWebUrl}" target="_blank">↗ Zobrazit plánované řazení na vagonWEB</a>`;
-        }
-
-        td.innerHTML = html;
-    } catch (e) {
-        td.innerHTML = '<span style="color:#f87171;">Nepodařilo se načíst řazení.</span>';
+    try {
+        const params = new URLSearchParams({
+            trainName: train.name || '',
+            evaId: train.evaId || '',
+            date: train.date || ''
+        });
+        const resp = await fetch(`/api/formation?${params.toString()}`, { cache: 'no-store' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        detailRow.innerHTML = `<td colspan="${colSpan}" style="padding:0;">${renderFormationHtml(data)}</td>`;
+    } catch {
+        detailRow.innerHTML = `<td colspan="${colSpan}" class="formation-box">Řazení se nepodařilo načíst.</td>`;
     }
 }
 
+function renderTrains(trains) {
+    const tbody = document.getElementById('boardBody') || document.querySelector('.board-table tbody');
+    if (!tbody) return;
+
+    tbody.innerHTML = '';
+    if (!Array.isArray(trains) || trains.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="status-cell">Žádné spoje nenalezeny.</td></tr>`;
+        return;
+    }
+
+    trains.forEach(train => {
+        const tr = document.createElement('tr');
+        tr.className = 'train-row';
+
+        const delayHtml = train.delay > 0
+            ? ` <span class="actual-late">+${escapeHtml(train.delay)}'</span>`
+            : '';
+
+        tr.innerHTML = `
+            <td>${escapeHtml(train.realTime || train.plannedTime || '--:--')}${delayHtml}</td>
+            <td><strong>${escapeHtml(train.name || '')}</strong></td>
+            <td>${escapeHtml(train.destination || '')}</td>
+            <td class="col-platform">${escapeHtml(train.platform || '-')}</td>
+        `;
+
+        tr.addEventListener('click', () => toggleFormationRow(train, tr));
+        tbody.appendChild(tr);
+    });
+}
+
+async function loadBoard() {
+    applyBoardMode(currentType);
+    const tbody = document.getElementById('boardBody') || document.querySelector('.board-table tbody');
+    const station = document.getElementById('stationSelect')?.value || 'Wien Hbf';
+    const url = `/api/stationboard?station=${encodeURIComponent(station)}&type=${currentType}&_=${Date.now()}`;
+
+    try {
+        const resp = await fetch(url, { cache: 'no-store' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        renderTrains(data.trains || []);
+    } catch {
+        if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="4" class="status-cell">Chyba spojení s proxy serverem.</td></tr>`;
+        }
+    }
+}
+
+document.getElementById('btnDep')?.addEventListener('click', () => {
+    applyBoardMode('dep');
+    loadBoard();
+});
+
+document.getElementById('btnArr')?.addEventListener('click', () => {
+    applyBoardMode('arr');
+    loadBoard();
+});
+
+document.getElementById('stationSelect')?.addEventListener('change', loadBoard);
+
+updateLiveClock();
+setInterval(updateLiveClock, 1000);
 loadBoard();
-startAutoRefresh();
+setInterval(loadBoard, 30000);
 </script>
 </body>
 </html>
