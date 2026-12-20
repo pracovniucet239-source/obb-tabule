@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>tabuleobb.ladik.eu</title>
+    <style>
+        :root {
+            --oebb-red: #e2002a;
+            --oebb-dark: #12161f;
+            --panel-bg: #1c2230;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --first-class: #f59e0b;
+            --bistro: #dc2626;
+        }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body {
+            background: var(--oebb-dark);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+        }
+        .header {
+            background: var(--oebb-red);
+            padding: 16px 24px;
+            border-radius: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .header h1 { margin: 0; font-size: 1.4rem; letter-spacing: 0.5px; }
+        .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        select, button {
+            padding: 8px 14px;
+            border-radius: 6px;
+            border: none;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+        select { background: white; color: #111; font-weight: 600; }
+        button { background: #1f2937; color: white; font-weight: 600; }
+        button.active { background: #111827; outline: 2px solid white; }
+        .refresh-status {
+            font-size: 0.85rem;
+            background: rgba(0, 0, 0, 0.25);
+            padding: 6px 10px;
+            border-radius: 6px;
+            color: #fff;
+            white-space: nowrap;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--panel-bg);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid #2d3748;
+        }
+        th { background: #161b26; color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; }
+        tr.train-row { cursor: pointer; transition: background 0.15s; }
+        tr.train-row:hover { background: #262f42; }
+        .delay-badge {
+            background: #dc2626;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-left: 6px;
+        }
+        .platform-box {
+            background: #f3f4f6;
+            color: #111;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-weight: bold;
+            display: inline-block;
+            min-width: 32px;
+            text-align: center;
+        }
+        .formation-panel {
+            background: #141923;
+            padding: 20px;
+            border-left: 4px solid var(--oebb-red);
+        }
+        .track-wrapper { overflow-x: auto; padding: 16px 0 8px 0; }
+        .train-composition {
+            display: flex;
+            align-items: flex-end;
+            gap: 6px;
+            min-width: max-content;
+            padding-bottom: 10px;
+            border-bottom: 4px solid #6b7280;
+        }
+        .wagon-card { display: flex; flex-direction: column; align-items: center; }
+        .sector-tag { font-size: 0.75rem; font-weight: bold; color: #fbbf24; margin-bottom: 4px; }
+        .wagon-body {
+            width: 82px;
+            height: 44px;
+            background: #374151;
+            border-radius: 6px 6px 2px 2px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-top: 5px solid #9ca3af;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        .wagon-body.first { border-top-color: var(--first-class); background: #4b3818; }
+        .wagon-body.dining { border-top-color: var(--bistro); background: #4a1d1d; }
+        .wagon-body.loco {
+            width: 68px;
+            background: var(--oebb-red);
+            border-top-color: #fff;
+            border-radius: 18px 6px 2px 2px;
+        }
+        .wagon-icons { font-size: 0.72rem; margin-top: 2px; opacity: 0.9; }
+        .wheels { display: flex; justify-content: space-around; width: 80%; margin-top: 2px; }
+        .wheel { width: 8px; height: 8px; background: #9ca3af; border-radius: 50%; }
+        .vagonweb-link {
+            color: #60a5fa;
+            text-decoration: none;
+            font-size: 0.9rem;
+            display: inline-block;
+            margin-top: 10px;
+        }
+        .vagonweb-link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>ÖBB Živá tabule & Řazení</h1>
+    <div class="controls">
+        <select id="stationSelect">
+            <option value="Wien Hbf">Wien Hbf</option>
+            <option value="Wien Meidling">Wien Meidling</option>
+            <option value="Salzburg Hbf">Salzburg Hbf</option>
+            <option value="Innsbruck Hbf">Innsbruck Hbf</option>
+            <option value="Linz Hbf">Linz Hbf</option>
+            <option value="Graz Hbf">Graz Hbf</option>
+            <option value="Břeclav">Břeclav</option>
+        </select>
+        <button id="btnDep" class="active" onclick="setType('dep')">Odjezdy</button>
+        <button id="btnArr" onclick="setType('arr')">Příjezdy</button>
+        <button onclick="manualRefresh()">↻ Obnovit</button>
+        <button id="btnAuto" class="active" onclick="toggleAutoRefresh()">Auto: ZAP</button>
+        <span class="refresh-status" id="refreshCountdown">Obnovení za 30 s</span>
+    </div>
+</div>
+
+<table>
+    <thead>
+        <tr>
+            <th>Čas</th>
+            <th>Vlak</th>
+            <th>Směr / Odkud</th>
+            <th>Nást.</th>
+        </tr>
+    </thead>
+    <tbody id="boardBody">
+        <tr><td colspan="4" style="text-align:center;">Načítám živá data…</td></tr>
+    </tbody>
+</table>
+
+<script>
+const REFRESH_INTERVAL = 30;
+let currentType = 'dep';
+let currentEvaId = '8103000';
+let autoRefreshEnabled = true;
+let secondsLeft = REFRESH_INTERVAL;
+let countdownTimer = null;
+
+document.getElementById('stationSelect').addEventListener('change', () => {
+    resetCountdown();
+    loadBoard();
+});
+
+function setType(type) {
+    currentType = type;
+    document.getElementById('btnDep').classList.toggle('active', type === 'dep');
+    document.getElementById('btnArr').classList.toggle('active', type === 'arr');
+    resetCountdown();
+    loadBoard();
+}
+
+function manualRefresh() {
+    resetCountdown();
+    loadBoard();
+}
+
+function toggleAutoRefresh() {
+    autoRefreshEnabled = !autoRefreshEnabled;
+    const btn = document.getElementById('btnAuto');
+    btn.classList.toggle('active', autoRefreshEnabled);
+    btn.textContent = autoRefreshEnabled ? 'Auto: ZAP' : 'Auto: VYP';
+    updateCountdownLabel();
+}
+
+function resetCountdown() {
+    secondsLeft = REFRESH_INTERVAL;
+    updateCountdownLabel();
+}
+
+function updateCountdownLabel() {
+    const el = document.getElementById('refreshCountdown');
+    el.textContent = autoRefreshEnabled ? `Obnovení za ${secondsLeft} s` : 'Autoobnovení vypnuto';
+}
+
+function startAutoRefresh() {
+    if (countdownTimer) clearInterval(countdownTimer);
+    countdownTimer = setInterval(() => {
+        if (!autoRefreshEnabled) return;
+        secondsLeft--;
+        if (secondsLeft <= 0) {
+            secondsLeft = REFRESH_INTERVAL;
+            loadBoard(true);
+        }
+        updateCountdownLabel();
+    }, 1000);
+}
+
+async function loadBoard(silent = false) {
+    const station = document.getElementById('stationSelect').value;
+    const tbody = document.getElementById('boardBody');
+    if (!silent) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Načítám živá data z ÖBB…</td></tr>';
+    }
+
+    try {
+        const res = await fetch(`/api/stationboard?station=${encodeURIComponent(station)}&type=${currentType}`);
+        const data = await res.json();
+        currentEvaId = data.evaId;
+
+        if (!data.trains || data.trains.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Žádné spoje nenalezeny.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = '';
+        data.trains.forEach((t, idx) => {
+            const tr = document.createElement('tr');
+            tr.className = 'train-row';
+            tr.innerHTML = `
+                <td>
+                    <strong>${t.plannedTime}</strong>${t.delay > 0 ? `<span class="delay-badge">+${t.delay}'</span>` : ''}
+                </td>
+                <td><strong>${t.name}</strong></td>
+                <td>${t.destination}</td>
+                <td><span class="platform-box">${t.platform}</span></td>
+            `;
+            tr.onclick = () => toggleFormation(tr, t, idx);
+            tbody.appendChild(tr);
+        });
+    } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#f87171;">Chyba spojení s proxy serverem (běží node server.js?).</td></tr>';
+    }
+}
+
+async function toggleFormation(rowEl, train, idx) {
+    const existing = document.getElementById(`form-${idx}`);
+    if (existing) {
+        existing.remove();
+        return;
+    }
+
+    const detailRow = document.createElement('tr');
+    detailRow.id = `form-${idx}`; const td = document.createElement('td'); td.colSpan = 4; td.className = 'formation-panel'; td.innerHTML = 'Načítám grafické řazení vlaku…'; detailRow.appendChild(td); rowEl.after(detailRow);  try { const url = `/api/formation?jid=${encodeURIComponent(train.id)}&trainName=${encodeURIComponent(train.name)}&evaId=${train.evaId}&date=${train.date}`; const res = await fetch(url); const data = await res.json();  let html = `<div><strong>Řazení vlaku ${train.name}</strong></div>`;
+
+        if (data.hasLiveFormation && data.wagons.length > 0) {
+            html += `<div class="track-wrapper"><div class="train-composition">`;
+            data.wagons.forEach(w => {
+                const cls = w.isLoco ? 'loco' : (w.dining ? 'dining' : (w.firstClass ? 'first' : ''));
+                const icons = [
+                    w.firstClass && !w.isLoco ? '1.' : '',
+                    w.dining ? '🍴' : '',
+                    w.bike ? '🚲' : '',
+                    w.wheelchair ? '♿' : '',
+                    w.quiet ? '🔇' : ''
+                ].filter(Boolean).join(' ');
+
+                html += `
+                    <div class="wagon-card">
+                        <div class="sector-tag">${w.sector ? 'Sektor ' + w.sector : '&nbsp;'}</div>
+                        <div class="wagon-body ${cls}">
+                            <div>${w.isLoco ? 'LOK' : (w.number || 'Vůz')}</div>
+                            <div class="wagon-icons">${icons}</div>
+                        </div>
+                        <div class="wheels"><div class="wheel"></div><div class="wheel"></div></div>
+                    </div>
+                `;
+            });
+            html += `</div></div>`;
+        } else {
+            html += `<p style="color:#9ca3af;font-size:0.9rem;margin:8px 0;">Pro tento spoj není z živého API momentálně dostupné přesné pořadí vozů (bývá jen u dálkových vlaků RJ/IC/EC/EN).</p>`;
+        }
+
+        if (data.vagonWebUrl) {
+            html += `<a class="vagonweb-link" href="${data.vagonWebUrl}" target="_blank">↗ Zobrazit plánované řazení na vagonWEB</a>`;
+        }
+
+        td.innerHTML = html;
+    } catch (e) {
+        td.innerHTML = '<span style="color:#f87171;">Nepodařilo se načíst řazení.</span>';
+    }
+}
+
+loadBoard();
+startAutoRefresh();
+</script>
+</body>
+</html>
