@@ -282,6 +282,31 @@
             background: rgba(15, 23, 42, 0.65);
             color: #e2e8f0;
         }
+
+        /* Vánoční motiv (přepínatelný tlačítkem) */
+        body.xmas .topbar {
+            background: linear-gradient(90deg, #7f1d1d 0%, #991b1b 55%, #78350f 100%);
+            border-bottom: 2px solid #facc15;
+        }
+
+        body.xmas .board-wrap {
+            border: 2px solid rgba(250, 204, 21, 0.55);
+            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+        }
+
+        body.xmas .board-station::before {
+            content: "❄ ";
+            color: #fde68a;
+        }
+
+        body.xmas .board-station::after {
+            content: " ❄";
+            color: #fde68a;
+        }
+
+        body.xmas .formation-box {
+            border-top: 2px solid rgba(250, 204, 21, 0.45);
+        }
     </style>
 </head>
 <body class="mode-dep">
@@ -300,6 +325,7 @@
             <button id="btnArr" type="button">Příjezdy</button>
             <button id="btnRefresh" type="button">↻ Obnovit</button>
             <button id="btnAuto" type="button" class="active">Auto: ZAP</button>
+            <button id="btnXmas" type="button">🎄 Vánoce</button>
             <span id="countdownBadge" class="refresh-badge">Obnovení za 30 s</span>
         </div>
     </header>
@@ -328,6 +354,8 @@
     </main>
 
     <script>
+        const MAX_TRAINS = 30;
+
         let currentType = 'dep';
         let autoRefresh = true;
         let secondsLeft = 30;
@@ -499,12 +527,13 @@
             if (!tbody) return;
 
             tbody.innerHTML = '';
-            if (!Array.isArray(trains) || trains.length === 0) {
+            const limitedTrains = Array.isArray(trains) ? trains.slice(0, MAX_TRAINS) : [];
+            if (limitedTrains.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="4" class="status-cell">Žádné spoje nenalezeny.</td></tr>`;
                 return;
             }
 
-            trains.forEach(train => {
+            limitedTrains.forEach(train => {
                 const tr = document.createElement('tr');
                 tr.className = 'train-row';
 
@@ -532,7 +561,7 @@
 
             const tbody = document.getElementById('boardBody');
             const station = document.getElementById('stationSelect')?.value || 'Wien Hbf';
-            const url = `/api/stationboard?station=${encodeURIComponent(station)}&type=${currentType}&_=${Date.now()}`;
+            const url = `/api/stationboard?station=${encodeURIComponent(station)}&type=${currentType}&limit=${MAX_TRAINS}&_=${Date.now()}`;
 
             try {
                 const resp = await fetch(url, { cache: 'no-store' });
@@ -578,6 +607,11 @@
             e.currentTarget.textContent = autoRefresh ? 'Auto: ZAP' : 'Auto: VYP';
             e.currentTarget.classList.toggle('active', autoRefresh);
             updateCountdownBadge();
+        });
+
+        document.getElementById('btnXmas')?.addEventListener('click', (e) => {
+            const active = document.body.classList.toggle('xmas');
+            e.currentTarget.classList.toggle('active', active);
         });
 
         document.getElementById('stationSelect')?.addEventListener('change', () => {
